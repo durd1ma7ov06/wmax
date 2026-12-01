@@ -1,0 +1,159 @@
+/* Liquid-glass look for the Pitch Day pages (home and /demo). */
+/* In the components layer so Tailwind utilities (absolute, z-*, etc.) still win. */
+@layer components {
+
+.pitch-root {
+  position: relative;
+  min-height: 100vh;
+  /* clip (not hidden) so the sticky stage still sticks to the viewport */
+  overflow-x: clip;
+  color: #f1f5f9;
+  background: radial-gradient(120% 90% at 50% 0%, #0b1a33 0%, #050913 55%, #03060d 100%);
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+/* Multi-color ambient liquid glow fields behind the glass for high refraction */
+.pitch-blob {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(95px);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: pitch-drift 22s ease-in-out infinite alternate;
+}
+.pitch-blob.b1 { width: 48vw; height: 48vw; left: -14vw; top: -12vw; background: #10b981; }
+.pitch-blob.b2 { width: 42vw; height: 42vw; right: -12vw; top: 8vh; background: #0ea5e9; animation-delay: -6s; }
+.pitch-blob.b3 { width: 36vw; height: 36vw; left: 25vw; bottom: -18vw; background: #8b5cf6; animation-delay: -12s; opacity: 0.4; }
+.pitch-blob.b4 { width: 38vw; height: 38vw; right: 12vw; bottom: -12vw; background: #06b6d4; animation-delay: -18s; opacity: 0.35; }
+
+@keyframes pitch-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(5vw, 4vh, 0) scale(1.14) rotate(4deg); }
+  100% { transform: translate3d(-3vw, -2vh, 0) scale(0.95) rotate(-3deg); }
+}
+
+.pitch-root .liquid-glass,
+.pitch-root .liquid-glass-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.78) 0%, rgba(15, 23, 42, 0.62) 100%);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 18px 48px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.2);
+}
+
+.pitch-root .liquid-glass-dock {
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 20px 48px -10px rgba(0, 0, 0, 0.7),
+    0 4px 16px -2px rgba(0, 0, 0, 0.4),
+    inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.22);
+}
+
+.pitch-root .liquid-glass-pill {
+  background: rgba(30, 41, 59, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 4px 14px 0 rgba(0, 0, 0, 0.3),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.glass {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 20px 50px -12px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+/* Specular highlight across the top edge. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 42%);
+  pointer-events: none;
+}
+.glass > * { position: relative; }
+
+.glass-strong {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+}
+
+.glass-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+}
+
+.pitch-watch {
+  animation: pitch-float 6s ease-in-out infinite;
+  filter: drop-shadow(0 40px 60px rgba(16, 185, 129, 0.3)) drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6));
+}
+@keyframes pitch-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+
+.pitch-ring {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 60px rgba(16, 185, 129, 0.12);
+}
+
+.pitch-piece {
+  will-change: transform, opacity;
+}
+.pitch-piece.active {
+  background: rgba(16, 185, 129, 0.24) !important;
+  border-color: rgba(52, 211, 153, 0.8) !important;
+  box-shadow: 0 0 35px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+.pitch-slide-enter {
+  animation: pitch-slide-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pitch-slide-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.pitch-progress {
+  animation: pitch-progress linear forwards;
+  transform-origin: left;
+}
+@keyframes pitch-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+.pitch-chat-fab {
+  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.pitch-chat-panel {
+  transform-origin: bottom right;
+  animation: pitch-chat-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pitch-chat-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pitch-blob, .pitch-watch, .pitch-slide-enter, .pitch-progress, .pitch-chat-panel { animation: none; }
+}
+
+}

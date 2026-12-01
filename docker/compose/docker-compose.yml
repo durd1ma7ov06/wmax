@@ -1,0 +1,359 @@
+# WMAX Enterprise Production Docker Compose Stack
+# Architecture: FastAPI + PostgreSQL + Redis + Gemini AI + Prometheus + Grafana + Loki + Nginx
+
+services:
+  # -------------------------------------------------------------
+  # 1. Database (PostgreSQL 16 with Production Tuning)
+  # -------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wmax}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-wmax}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wmax} -d ${POSTGRES_DB:-wmax}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "${PG_CPUS:-0.6}"
+          memory: ${PG_MEM:-288M}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    networks:
+      - backend_net
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 2. In-Memory Cache & Message Broker (Redis 7 with AOF)
+  # -------------------------------------------------------------
+  redis:
+    image: redis:7.4-alpine
+    restart: always
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - redisdata:/data
+      - ../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "${REDIS_CPUS:-0.2}"
+          memory: ${REDIS_MEM:-64M}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend_net
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 3. Core Backend (FastAPI Python 3.12)
+  # -------------------------------------------------------------
+  api:
+    image: wmax/api:${RELEASE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8090:8000"
+    restart: always
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-wmax}:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/${POSTGRES_DB:-wmax}}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-deepseek}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      TZ_LOCAL: ${TZ_LOCAL:-Asia/Tashkent}
+      RUN_MIGRATIONS: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/ready"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "${API_CPUS:-0.8}"
+          memory: ${API_MEM:-320M}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    networks:
+      - frontend_net
+      - backend_net
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 4. Background Worker (Notifier & Escalation Daemon)
+  # -------------------------------------------------------------
+  worker:
+    image: wmax/api:${RELEASE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "notifier.main"]
+    restart: always
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-wmax}:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/${POSTGRES_DB:-wmax}}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # Same image as `api`, which already applied the migrations on startup.
+      # Two processes racing `alembic upgrade head` would deadlock on the lock table.
+      RUN_MIGRATIONS: "false"
+      # Background workers live inside the API process and elect a single leader
+      # via a Postgres advisory lock; the notifier must not start its own.
+      ENABLE_WORKERS: "false"
+      # Admins, bot settings and the sent-message ledger must survive redeploys.
+      NOTIFIER_DATA_DIR: /srv/notifier/data
+    volumes:
+      - notifier_data:/srv/notifier/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "${WORKER_CPUS:-0.3}"
+          memory: ${WORKER_MEM:-160M}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend_net
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 5. Web frontend: landing, Pitch Day (/aifu), clinic (/doctor), family portal (/r)
+  # -------------------------------------------------------------
+  web:
+    image: wmax/web:${RELEASE_TAG:-local}
+    build:
+      context: ../../web
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8091:80"
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: ${WEB_MEM:-48M}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - frontend_net
+
+  # -------------------------------------------------------------
+  # 7. Enterprise Reverse Proxy & SSL Gateway (Nginx)
+  # -------------------------------------------------------------
+  nginx:
+    profiles: ["edge"]
+    image: wmax/nginx:${RELEASE_TAG:-local}
+    build:
+      context: ../nginx
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - certbot_etc:/etc/letsencrypt
+      - certbot_var:/var/lib/letsencrypt
+      - certbot_www:/var/www/certbot
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "${NGINX_CPUS:-0.3}"
+          memory: ${NGINX_MEM:-96M}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "30m"
+        max-file: "5"
+    networks:
+      - frontend_net
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 8. Let's Encrypt SSL Automation Daemon (Certbot)
+  # -------------------------------------------------------------
+  certbot:
+    profiles: ["edge"]
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - certbot_etc:/etc/letsencrypt
+      - certbot_var:/var/lib/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+    networks:
+      - frontend_net
+
+  # -------------------------------------------------------------
+  # 9. Metrics Collection (Prometheus)
+  # -------------------------------------------------------------
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.54.1
+    restart: always
+    volumes:
+      - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 10. Dashboards & Visualization (Grafana)
+  # -------------------------------------------------------------
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:11.2.0
+    restart: always
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-wmax_admin_2026}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=https://${DOMAIN:-wmax.example.uz}/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      - frontend_net
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 11. Centralized Log Ingestion (Loki)
+  # -------------------------------------------------------------
+  loki:
+    profiles: ["monitoring"]
+    image: grafana/loki:3.1.1
+    restart: always
+    volumes:
+      - ../monitoring/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M
+    networks:
+      - monitoring_net
+
+  # -------------------------------------------------------------
+  # 12. Container Log Shipper & Sensitive Data Masking (Promtail)
+  # -------------------------------------------------------------
+  promtail:
+    profiles: ["monitoring"]
+    image: grafana/promtail:3.1.1
+    restart: always
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../monitoring/loki/promtail-config.yml:/etc/promtail/config.yml:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - monitoring_net
+
+volumes:
+  pgdata:
+  notifier_data:
+  redisdata:
+  certbot_etc:
+  certbot_var:
+  certbot_www:
+  nginx_logs:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+
+networks:
+  frontend_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+    internal: true
+  monitoring_net:
+    driver: bridge

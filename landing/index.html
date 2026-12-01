@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>WMAX — Siz uzoqdasiz. Ular yolg'iz emas.</title>
+  <meta name="description" content="Aqlli soat ota-onangiz puls va SpO₂ ko'rsatkichlarini o'lchaydi, shifokor kuzatadi, siz telefoningizda ko'rasiz.">
+  <meta name="theme-color" content="#f4f7f8">
+  <meta property="og:title" content="WMAX — Siz uzoqdasiz. Ular yolg'iz emas.">
+  <meta property="og:description" content="Soat o'lchaydi. Shifokor kuzatadi. Siz xotirjamsiz.">
+  <meta property="og:image" content="images/3d/watch-hero.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23163f8f'/><path d='M5 17h6l2-6 4 12 3-9 2 3h5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="images/3d/watch-hero.webp" type="image/webp">
+  <style>
+    /* Layout: left-aligned editorial columns; one bold moment = the watch on a Khiva-tile disc.
+       Palette: Khorezm majolica (lapis + turquoise) on a cool paper white. */
+    :root {
+      --paper: #f4f7f8;
+      --paper-2: #e9eff2;
+      --surface: #ffffff;
+      --ink: #0f2236;
+      --ink-2: #47596c;
+      --ink-3: #7a8a9a;
+      --line: #d9e2e8;
+      --lapis: #163f8f;
+      --lapis-2: #0f2f6e;
+      --turq: #0f9c9c;
+      --turq-soft: #d5efee;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --crit: #dc2626;
+      --display: 'Onest', 'Segoe UI', system-ui, sans-serif;
+      --body: 'Onest', 'Segoe UI', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      --r: 22px;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--turq); outline-offset: 3px; border-radius: 8px; }
+    .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    h1, h2, h3 { text-wrap: balance; letter-spacing: -0.025em; }
+    .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--turq); }
+
+    /* tile pattern (8-point Khiva star) */
+    .tile-bg {
+      background-color: var(--lapis);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1.4'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3Cpath d='M0 0l8 8M56 0l-8 8M0 56l8-8M56 56l-8-8'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 56px 56px;
+    }
+
+    /* nav */
+    nav.top { position: sticky; top: 0; z-index: 40; background: rgba(244, 247, 248, .88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+    nav.top.scrolled { border-bottom-color: var(--line); }
+    nav.top .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+    .logo svg { width: 34px; height: 34px; }
+    .links { display: flex; gap: 30px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+    .links a:hover { color: var(--lapis); }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .lang { display: flex; gap: 2px; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .lang button { padding: 8px 9px; border-radius: 8px; color: var(--ink-3); }
+    .lang button.on { color: var(--ink); background: var(--paper-2); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 24px; border-radius: 14px; font-weight: 700; font-size: 16px; white-space: nowrap; transition: background .2s, transform .2s, box-shadow .2s; }
+    .btn svg { width: 19px; height: 19px; flex: none; }
+    .btn-main { background: var(--lapis); color: #fff; box-shadow: 0 10px 24px -12px rgba(22, 63, 143, .7); }
+    .btn-main:hover { background: var(--lapis-2); transform: translateY(-1px); }
+    .btn-line { border: 1.5px solid var(--line); background: var(--surface); }
+    .btn-line:hover { border-color: var(--ink-3); }
+    .btn-sm { padding: 10px 16px; font-size: 14px; border-radius: 11px; }
+    .portal { position: relative; }
+    .portal-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 240px; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 24px 50px -24px rgba(15, 34, 54, .35); }
+    .portal-menu a { display: block; padding: 12px 14px; border-radius: 11px; font-weight: 600; font-size: 15px; }
+    .portal-menu a small { display: block; color: var(--ink-3); font-weight: 500; font-size: 13px; }
+    .portal-menu a:hover { background: var(--paper); }
+
+    /* hero */
+    .hero { padding: 56px 0 40px; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+    .hero-copy { min-width: 0; }
+    h1 { font-weight: 800; font-size: clamp(42px, 6vw, 76px); line-height: 1.02; margin: 18px 0 22px; }
+    h1 em { font-style: normal; color: var(--lapis); }
+    .lead { font-size: clamp(18px, 1.7vw, 21px); color: var(--ink-2); max-width: 30ch; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 46px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .facts div { min-width: 0; }
+    .facts b { display: block; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--ink); }
+    .facts span { font-size: 14px; color: var(--ink-3); font-weight: 500; }
+    .facts b span { font-size: 14px; color: var(--ink-3); }
+
+    .stage { position: relative; display: grid; place-items: center; min-height: 600px; }
+    .disc { position: absolute; width: min(500px, 92%); aspect-ratio: 1; max-width: 100%; border-radius: 50%; box-shadow: inset 0 0 0 10px rgba(255, 255, 255, .08), 0 40px 80px -40px rgba(22, 63, 143, .6); }
+    .disc::after { content: ""; position: absolute; inset: -18px; border-radius: 50%; border: 2px solid var(--turq); opacity: .5; }
+    .watch-wrap { position: relative; z-index: 2; height: 600px; animation: bob 7s ease-in-out infinite; }
+    .watch-wrap picture, .watch-wrap img { display: block; height: 100%; width: auto; }
+    .watch-wrap img { filter: drop-shadow(0 40px 34px rgba(15, 34, 54, .35)); }
+    @keyframes bob { 50% { transform: translateY(-12px); } }
+    .notif {
+      position: absolute; z-index: 3; left: -4%; bottom: 13%; width: 300px; max-width: 86%;
+      display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px;
+      background: var(--surface); box-shadow: 0 24px 50px -20px rgba(15, 34, 54, .4); border: 1px solid var(--line);
+    }
+    .notif > div { min-width: 0; }
+    .notif .app { width: 38px; height: 38px; border-radius: 11px; flex: none; display: grid; place-items: center; }
+    .notif .app svg { width: 22px; height: 22px; }
+    .notif b { display: block; font-size: 14px; }
+    .notif span { display: block; font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+    .notif time { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+    .reading {
+      position: absolute; z-index: 3; right: 0; top: 16%; padding: 12px 16px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--line); box-shadow: 0 20px 40px -22px rgba(15, 34, 54, .4);
+    }
+    .reading small { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; }
+    .reading b { font-family: var(--mono); font-size: 26px; }
+    .reading b i { font-style: normal; font-size: 13px; color: var(--ink-3); margin-left: 4px; }
+
+    /* vitals strip */
+    .strip { margin-top: 24px; border-radius: var(--r); background: var(--ink); color: #e6eef5; overflow: hidden; display: grid; grid-template-columns: 1fr auto; }
+    .strip canvas { width: 100%; height: 96px; display: block; }
+    .strip .vals { display: flex; border-left: 1px solid rgba(255, 255, 255, .1); }
+    .strip .vals div { padding: 18px 26px; border-right: 1px solid rgba(255, 255, 255, .1); min-width: 0; white-space: nowrap; }
+    .strip .vals div:last-child { border-right: 0; }
+    .strip small { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #8aa0b4; }
+    .strip b { font-family: var(--mono); font-size: 26px; font-weight: 700; }
+    .strip b i { font-style: normal; font-size: 12px; color: #8aa0b4; margin-left: 3px; }
+    .strip .live { color: #4ade80; }
+
+    /* sections */
+    section { padding: 110px 0; }
+    .sec-head { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: end; margin-bottom: 56px; }
+    .sec-head > * { min-width: 0; }
+    h2 { font-weight: 800; font-size: clamp(32px, 4.2vw, 54px); line-height: 1.05; margin-top: 14px; }
+    .sec-head p { color: var(--ink-2); font-size: 19px; max-width: 36ch; }
+
+    /* how: a real sequence */
+    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .how article { min-width: 0; }
+    .how .pic { position: relative; height: 300px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+    .how .step { display: flex; align-items: center; gap: 12px; margin: 22px 0 8px; }
+    .how .step i { font-style: normal; font-family: var(--mono); font-weight: 700; font-size: 13px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--turq-soft); color: var(--turq); flex: none; }
+    .how .step::after { content: ""; flex: 1; height: 1.5px; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px); }
+    .how article:last-child .step::after { display: none; }
+    .how h3 { font-size: 24px; font-weight: 700; }
+    .how p { color: var(--ink-2); margin-top: 4px; }
+
+    .dash { width: 82%; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); padding: 12px; font-size: 14px; }
+    .dash .t { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px 10px; }
+    .dash .row { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 10px; border-radius: 10px; font-weight: 600; background: var(--surface); }
+    .dash .row + .row { margin-top: 6px; }
+    .dash .row.hot { box-shadow: inset 0 0 0 1.5px var(--warn); }
+    .dash .row b { font-family: var(--mono); }
+    .dash .task { margin-top: 8px; padding: 9px 10px; border-radius: 10px; background: #fff7ed; color: #9a3412; font-size: 12.5px; font-weight: 700; }
+    .sdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+    .phone { width: 196px; height: 268px; align-self: end; border-radius: 32px 32px 0 0; padding: 9px 9px 0; background: var(--ink); }
+    .phone .scr { height: 100%; border-radius: 24px 24px 0 0; background: var(--paper); padding: 24px 12px 0; position: relative; }
+    .phone .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 56px; height: 14px; border-radius: 99px; background: var(--ink); }
+    .phone .who { font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; }
+    .phone .who span + span { color: var(--ink-3); font-weight: 500; }
+    .phone .ok { margin: 10px 0; padding: 11px; border-radius: 14px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+    .phone .ok::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
+    .phone .vit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .phone .vit div { background: var(--surface); border-radius: 12px; padding: 9px; font-size: 11px; color: var(--ink-3); font-weight: 600; }
+    .phone .vit b { display: block; font-family: var(--mono); font-size: 18px; color: var(--ink); }
+    .phone svg { margin-top: 8px; width: 100%; height: 40px; }
+
+    /* signal demo */
+    .sig-sec { background: var(--surface); border-block: 1px solid var(--line); }
+    .sig { display: grid; grid-template-columns: .9fr 1.1fr; gap: 60px; align-items: center; }
+    .sig > * { min-width: 0; }
+    .sig-stage { position: relative; height: 540px; border-radius: 28px; overflow: hidden; display: grid; place-items: center; background: var(--paper); transition: background .5s; }
+    .sig-stage[data-s=green] { background: #e8f6ee; }
+    .sig-stage[data-s=amber] { background: #fdf3e2; }
+    .sig-stage[data-s=red] { background: #fdeaea; }
+    .sig-stage img { position: absolute; height: 86%; width: auto; max-width: none; opacity: 0; transform: scale(.96); transition: opacity .45s, transform .45s; filter: drop-shadow(0 30px 30px rgba(15, 34, 54, .3)); }
+    .sig-stage img.on { opacity: 1; transform: none; }
+    .tabs { display: inline-flex; gap: 4px; padding: 5px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); margin: 30px 0 24px; }
+    .tab { display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--ink-2); }
+    .tab.on { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(15, 34, 54, .1); }
+    .chain { list-style: none; display: grid; }
+    .chain li { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: start; padding: 14px 0; animation: in .4s both; }
+    .chain li > div { min-width: 0; }
+    .chain li + li { border-top: 1px solid var(--line); }
+    .chain li:nth-child(2) { animation-delay: .08s; } .chain li:nth-child(3) { animation-delay: .16s; } .chain li:nth-child(4) { animation-delay: .24s; }
+    @keyframes in { from { opacity: .2; transform: translateX(10px); } }
+    .chain .t { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink-3); padding-top: 3px; }
+    .chain b { display: block; font-size: 18px; }
+    .chain small { color: var(--ink-2); font-size: 15px; }
+    .chain .who { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 8px; background: var(--paper); color: var(--ink-2); white-space: nowrap; }
+
+    /* features */
+    .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: stretch; }
+    .feat > * { min-width: 0; }
+    .photo { position: relative; border-radius: 28px; overflow: hidden; min-height: 460px; }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .photo figcaption { position: absolute; left: 20px; right: 20px; bottom: 20px; padding: 18px 20px; border-radius: 18px; background: rgba(255, 255, 255, .93); color: var(--ink); }
+    .photo figcaption b { display: block; font-size: 19px; }
+    .photo figcaption span { color: var(--ink-2); font-size: 15px; }
+    .flist { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 34px 30px; align-content: center; }
+    .flist li { min-width: 0; }
+    .flist .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--turq-soft); color: var(--turq); margin-bottom: 14px; }
+    .flist .ic svg { width: 24px; height: 24px; }
+    .flist b { display: block; font-size: 19px; }
+    .flist span { color: var(--ink-2); font-size: 15.5px; }
+
+    /* pricing */
+    .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .plan { position: relative; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); padding: 30px 28px; display: flex; flex-direction: column; }
+    .plan.hot { border: 2px solid var(--lapis); }
+    .plan .tag { position: absolute; top: -13px; left: 26px; padding: 4px 11px; border-radius: 8px; background: var(--lapis); color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .plan h3 { font-size: 20px; font-weight: 700; }
+    .plan .price { margin: 14px 0 22px; font-family: var(--mono); font-weight: 700; font-size: 34px; letter-spacing: -0.03em; }
+    .plan .price small { font-family: var(--body); font-size: 14px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-left: 6px; }
+    .plan ul { list-style: none; display: grid; gap: 11px; margin-bottom: 28px; flex: 1; align-content: start; }
+    .plan li { display: flex; gap: 10px; font-size: 15.5px; color: var(--ink-2); }
+    .plan li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; background: var(--turq-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f9c9c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 11px no-repeat; }
+    .plan .btn { width: 100%; }
+    .clinic { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 24px 28px; border-radius: var(--r); background: var(--paper-2); }
+    .clinic > div { min-width: 0; flex: 1 1 320px; }
+    .clinic b { font-size: 19px; }
+    .clinic span { color: var(--ink-2); display: block; font-size: 15.5px; }
+
+    /* final */
+    .final { position: relative; overflow: hidden; border-radius: 32px; color: #fff; display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; min-height: 380px; }
+    .final .txt { padding: 60px 56px; position: relative; z-index: 1; min-width: 0; }
+    .final h2 { color: #fff; margin: 0; }
+    .final p { color: rgba(255, 255, 255, .82); font-size: 19px; margin-top: 14px; max-width: 34ch; }
+    .final .btn-main { background: #fff; color: var(--lapis); box-shadow: none; }
+    .final .btn-main:hover { background: var(--turq-soft); }
+    .final .btn-line { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .35); }
+    .final img { height: 440px; width: auto; justify-self: center; margin: 30px 0 -90px; transform: rotate(10deg); filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .35)); }
+
+    footer { padding: 60px 0 44px; color: var(--ink-3); font-size: 14px; }
+    footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; border-top: 1px solid var(--line); padding-top: 28px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 22px; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 1000px) {
+      .links { display: none; }
+      .hero-grid, .sig, .feat, .final, .sec-head { grid-template-columns: 1fr; }
+      .stage { min-height: 520px; }
+      .watch-wrap { height: 500px; }
+      .strip { grid-template-columns: 1fr; }
+      .strip .vals { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+      .strip .vals div { flex: 1; padding: 14px 16px; }
+      .how { grid-template-columns: 1fr; max-width: 480px; }
+      .how .step::after { display: none; }
+      .plans { grid-template-columns: 1fr; max-width: 480px; }
+      .photo { min-height: 340px; }
+      .final .txt { padding: 44px 28px 0; }
+      .final img { height: 320px; margin: 10px auto -70px; }
+      .sig-stage { height: 440px; }
+    }
+    @media (max-width: 560px) {
+      body { font-size: 16px; }
+      .wrap { width: calc(100% - 32px); }
+      nav.top .bar { height: 62px; }
+      .logo span { display: none; }
+      .portal > .btn span { display: none; }
+      .hero { padding-top: 28px; }
+      .stage { min-height: 440px; }
+      .watch-wrap { height: 420px; }
+      .notif { left: 0; bottom: 4%; }
+      .reading { top: 6%; }
+      .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .facts b { font-size: 19px; }
+      .facts span { font-size: 13px; }
+      .strip b { font-size: 20px; }
+      .strip .vals div { padding: 12px; }
+      section { padding: 76px 0; }
+      .sec-head { margin-bottom: 36px; }
+      .flist { gap: 24px 16px; }
+      .flist b { font-size: 17px; }
+      .flist span { font-size: 14px; }
+      .chain li { grid-template-columns: 48px 1fr; }
+      .chain .who { display: none; }
+      .tabs { display: flex; }
+      .tab { flex: 1; justify-content: center; padding: 10px 8px; }
+      .final { border-radius: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="top" id="nav">
+  <div class="wrap bar">
+    <a href="#" class="logo" aria-label="WMAX">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#163f8f"/><path d="M5 17h6l2-6 4 12 3-9 2 3h5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>WMAX</span>
+    </a>
+    <div class="links">
+      <a href="#qanday" data-i18n="nav.how">Qanday ishlaydi</a>
+      <a href="#signal" data-i18n="nav.signal">Signallar</a>
+      <a href="#imkoniyat" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="#tarif" data-i18n="nav.pricing">Tariflar</a>
+    </div>
+    <div class="nav-right">
+      <div class="lang" role="group" aria-label="Til">
+        <button data-lang="uz" class="on">UZ</button>
+        <button data-lang="ru">RU</button>
+        <button data-lang="en">EN</button>
+      </div>
+      <div class="portal">
+        <button class="btn btn-line btn-sm" id="portalBtn" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+          <span data-i18n="nav.login">Kirish</span>
+        </button>
+        <div class="portal-menu" id="portalMenu" hidden>
+          <a href="/doctor" data-portal="doctor"><span data-i18n="nav.doctor">Shifokor kabineti</span><small data-i18n="nav.doctor_s">Hamshira va shifokorlar uchun</small></a>
+          <a href="/relative" data-portal="relative"><span data-i18n="nav.family">Oila portali</span><small data-i18n="nav.family_s">Farzandlar va qarindoshlar uchun</small></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow" data-i18n="hero.eyebrow">Masofaviy monitoring · O'zbekiston</span>
+        <h1 data-i18n-html="hero.title">Siz uzoqdasiz.<br><em>Ular yolg'iz emas.</em></h1>
+        <p class="lead" data-i18n="hero.lead">Soat o'lchaydi. Shifokor kuzatadi. Siz xotirjamsiz.</p>
+        <div class="cta-row">
+          <a class="btn btn-main" href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3l-3.2 15.1c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1.1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>
+            <span data-i18n="cta.telegram">Telegram'da boshlash</span>
+          </a>
+          <a class="btn btn-line" href="#qanday" data-i18n="cta.how">Qanday ishlaydi</a>
+        </div>
+        <div class="facts">
+          <div><b>5 <span data-i18n="u.min">daq</span></b><span data-i18n="facts.f1">o'lchov oralig'i</span></div>
+          <div><b>7 <span data-i18n="u.days">kun</span></b><span data-i18n="facts.f2">shaxsiy normani o'rganadi</span></div>
+          <div><b>24/7</b><span data-i18n="facts.f3">shifokor nazorati</span></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="disc tile-bg"></div>
+        <div class="watch-wrap">
+          <picture>
+            <source srcset="images/3d/watch-hero.webp" type="image/webp">
+            <img src="images/3d/watch-hero.png" alt="WMAX aqlli soat: puls 72, normada" width="822" height="1405" fetchpriority="high">
+          </picture>
+        </div>
+        <div class="reading"><small>SpO₂</small><b>98<i>%</i></b></div>
+        <div class="notif">
+          <span class="app" style="background:#dcfce7;color:#16a34a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4 7 4c2.2 0 3.6 1.2 5 3 1.4-1.8 2.8-3 5-3 4 0 6.1 4.2 4.6 7.7C19.5 16.4 12 21 12 21z"/></svg></span>
+          <div><b data-i18n="notif.title">Onam · hammasi joyida</b><span data-i18n="notif.body">Puls 72, uyqu 7 soat 20 daqiqa</span></div>
+          <time>09:41</time>
+        </div>
+      </div>
+    </div>
+
+    <div class="strip">
+      <canvas id="ecg" aria-hidden="true"></canvas>
+      <div class="vals">
+        <div><small data-i18n="chip.pulse">Puls</small><b class="live" id="hr">72</b><b><i>bpm</i></b></div>
+        <div><small>SpO₂</small><b>98<i>%</i></b></div>
+        <div><small>HRV</small><b>41<i>ms</i></b></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="qanday">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow" data-i18n="how.kicker">Qanday ishlaydi</span>
+        <h2 data-i18n="how.title">Ota-onangiz faqat soat taqadi.</h2>
+      </div>
+      <p data-i18n="how.p">Qolganini tizim, hamshira va shifokor bajaradi.</p>
+    </div>
+    <div class="how">
+      <article>
+        <div class="pic"><img src="images/3d/watch-green.webp" alt="" style="height:270px;width:auto;transform:rotate(-8deg);filter:drop-shadow(0 24px 22px rgba(15,34,54,.3))" loading="lazy"></div>
+        <div class="step"><i>1</i></div>
+        <h3 data-i18n="how.s1">Soat o'lchaydi</h3>
+        <p data-i18n="how.s1p">Puls, SpO₂, uyqu. Tugma bosish shart emas.</p>
+      </article>
+      <article>
+        <div class="pic">
+          <div class="dash">
+            <div class="t"><span data-i18n="how.dash">Hamshira ekrani</span><span>3/42</span></div>
+            <div class="row"><span class="sdot" style="background:var(--ok)"></span><span>Karimova A.</span><b>71</b></div>
+            <div class="row hot"><span class="sdot" style="background:var(--warn)"></span><span>To'rayev R.</span><b>104</b></div>
+            <div class="row"><span class="sdot" style="background:var(--ok)"></span><span>Saidova M.</span><b>68</b></div>
+            <div class="task" data-i18n="how.task">Vazifa: To'rayev R. bilan bog'lanish</div>
+          </div>
+        </div>
+        <div class="step"><i>2</i></div>
+        <h3 data-i18n="how.s2">Shifokor kuzatadi</h3>
+        <p data-i18n="how.s2p">Normadan og'ish bo'lsa, mas'ul hamshiraga vazifa tushadi.</p>
+      </article>
+      <article>
+        <div class="pic" style="align-items:end">
+          <div class="phone">
+            <div class="scr">
+              <span class="notch"></span>
+              <div class="who"><span data-i18n="phone.mom">Onam</span><span data-i18n="phone.city">Xorazm</span></div>
+              <div class="ok" data-i18n="chip.ok">Hammasi joyida</div>
+              <div class="vit">
+                <div><span data-i18n="chip.pulse">Puls</span><b>72</b></div>
+                <div>SpO₂<b>98%</b></div>
+              </div>
+              <svg viewBox="0 0 160 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 L20 24 L40 26 L60 18 L80 22 L100 14 L120 20 L140 12 L160 16" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="step"><i>3</i></div>
+        <h3 data-i18n="how.s3">Siz ko'rasiz</h3>
+        <p data-i18n="how.s3p">Ilovada va Telegram'da, qayerda bo'lmang.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="signal" class="sig-sec">
+  <div class="wrap sig">
+    <div class="sig-stage" id="sigStage" data-s="green">
+      <img src="images/3d/watch-green.webp" data-s="green" class="on" alt="Yashil holat: puls 72" loading="lazy">
+      <img src="images/3d/watch-amber.webp" data-s="amber" alt="Sariq holat: puls 104" loading="lazy">
+      <img src="images/3d/watch-red.webp" data-s="red" alt="Qizil holat: puls 138" loading="lazy">
+    </div>
+    <div>
+      <span class="eyebrow" data-i18n="sig.kicker">Signallar</span>
+      <h2 data-i18n="sig.title">Holatga qarab, kim nima qiladi.</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-s="green" role="tab" aria-selected="true"><span class="sdot" style="background:var(--ok)"></span><span data-i18n="sig.green">Yashil</span></button>
+        <button class="tab" data-s="amber" role="tab" aria-selected="false"><span class="sdot" style="background:var(--warn)"></span><span data-i18n="sig.amber">Sariq</span></button>
+        <button class="tab" data-s="red" role="tab" aria-selected="false"><span class="sdot" style="background:var(--crit)"></span><span data-i18n="sig.red">Qizil</span></button>
+      </div>
+      <ol class="chain" id="chain"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="imkoniyat">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow" data-i18n="feat.kicker">Imkoniyatlar</span>
+        <h2 data-i18n="feat.title">Oila uchun xotirjamlik.</h2>
+      </div>
+      <p data-i18n="feat.p">Klinika uchun tartib.</p>
+    </div>
+    <div class="feat">
+      <figure class="photo">
+        <img src="images/family_peace_reunion.png" alt="" loading="lazy">
+        <figcaption><b data-i18n="feat.photo">Butun oila bir ekranda</b><span data-i18n="feat.photop">3 tagacha qarindosh kuzatadi</span></figcaption>
+      </figure>
+      <ul class="flist">
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><b data-i18n="f1.t">Shaxsiy norma</b><span data-i18n="f1.p">Har kimning normasi o'zi bilan.</span></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0012 0V3M12 15v2a4 4 0 008 0v-1"/><circle cx="20" cy="14" r="2"/></svg></span><b data-i18n="f2.t">Shifokor nazorati</b><span data-i18n="f2.p">Mas'ul hamshira biriktiriladi.</span></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3l-3.2 15.1c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1.1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg></span><b data-i18n="f3.t">Telegram xabar</b><span data-i18n="f3.p">Ilova o'rnatmasdan ham.</span></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b data-i18n="f4.t">90 kunlik tarix</b><span data-i18n="f4.p">Trendlar shifokor bilan birga.</span></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span><b data-i18n="f5.t">Rozilik bilan</b><span data-i18n="f5.p">Bemor kim ko'rishini o'zi tanlaydi.</span></li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></span><b data-i18n="f6.t">Telefon ham bo'ladi</b><span data-i18n="f6.p">iPhone va Android sog'liq ma'lumotlari.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="tarif" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow" data-i18n="price.kicker">Tariflar</span>
+        <h2 data-i18n="price.title">Oddiy narxlar.</h2>
+      </div>
+      <p data-i18n="price.p">Oylik to'lov. Istalgan vaqt to'xtatasiz.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3 data-i18n="p1.name">Boshlang'ich</h3>
+        <div class="price">0<small data-i18n="p.sum">so'm</small></div>
+        <ul>
+          <li data-i18n="p1.f1">SOS signal</li>
+          <li data-i18n="p1.f2">Qizil ogohlantirish</li>
+          <li data-i18n="p1.f3">Oxirgi 24 soat</li>
+        </ul>
+        <a class="btn btn-line" href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener" data-i18n="p.start">Boshlash</a>
+      </div>
+      <div class="plan hot">
+        <span class="tag" data-i18n="p.popular">Ko'p tanlanadi</span>
+        <h3 data-i18n="p2.name">Xotirjam farzand</h3>
+        <div class="price">79&#8239;000<small data-i18n="p.month">so'm / oy</small></div>
+        <ul>
+          <li data-i18n="p2.f1">24/7 kuzatuv</li>
+          <li data-i18n="p2.f2">Shaxsiy norma</li>
+          <li data-i18n="p2.f3">90 kunlik tarix</li>
+          <li data-i18n="p2.f4">3 qarindosh</li>
+        </ul>
+        <a class="btn btn-main" href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener" data-i18n="p.choose">Tanlash</a>
+      </div>
+      <div class="plan">
+        <h3 data-i18n="p3.name">Shifokor bilan</h3>
+        <div class="price">199&#8239;000<small data-i18n="p.month">so'm / oy</small></div>
+        <ul>
+          <li data-i18n="p3.f1">Hammasi + shifokor</li>
+          <li data-i18n="p3.f2">Haftalik xulosa</li>
+          <li data-i18n="p3.f3">Og'ishda qo'ng'iroq</li>
+        </ul>
+        <a class="btn btn-line" href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener" data-i18n="p.choose">Tanlash</a>
+      </div>
+    </div>
+    <div class="clinic">
+      <div><b data-i18n="p4.name">Klinika va poliklinikalar uchun</b><span data-i18n="p4.p">Hamshira ish stoli, vazifalar va audit jurnali. Shartnoma asosida.</span></div>
+      <a class="btn btn-line" href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener" data-i18n="p.talk">Bog'lanish</a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-block:20px 0">
+  <div class="wrap">
+    <div class="final tile-bg">
+      <div class="txt">
+        <h2 data-i18n="final.title">Bugun taqing, ertaga xotirjam bo'ling.</h2>
+        <p data-i18n="final.p">Botga yozing. Soat va ulanishni o'zimiz sozlaymiz.</p>
+        <div class="cta-row">
+          <a class="btn btn-main" href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3l-3.2 15.1c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1.1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>
+            @WMAX_uz_bot
+          </a>
+          <a class="btn btn-line" href="/relative" data-portal="relative" data-i18n="nav.family">Oila portali</a>
+        </div>
+      </div>
+      <img src="images/3d/watch-green.webp" alt="" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <span>© 2026 WMAX · <span data-i18n="foot.d">Tizim o'lchaydi, tashxisni shifokor qo'yadi.</span></span>
+    <nav>
+      <a href="/doctor" data-portal="doctor" data-i18n="nav.doctor">Shifokor kabineti</a>
+      <a href="/relative" data-portal="relative" data-i18n="nav.family">Oila portali</a>
+      <a href="https://t.me/WMAX_uz_bot" target="_blank" rel="noopener">Telegram</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var I18N = {
+    uz: {
+      'nav.how': 'Qanday ishlaydi', 'nav.signal': 'Signallar', 'nav.features': 'Imkoniyatlar', 'nav.pricing': 'Tariflar',
+      'nav.login': 'Kirish', 'nav.doctor': 'Shifokor kabineti', 'nav.doctor_s': 'Hamshira va shifokorlar uchun', 'nav.family': 'Oila portali', 'nav.family_s': 'Farzandlar va qarindoshlar uchun',
+      'hero.eyebrow': "Masofaviy monitoring · O'zbekiston",
+      'hero.title': "Siz uzoqdasiz.<br><em>Ular yolg'iz emas.</em>",
+      'hero.lead': "Soat o'lchaydi. Shifokor kuzatadi. Siz xotirjamsiz.",
+      'cta.telegram': "Telegram'da boshlash", 'cta.how': 'Qanday ishlaydi',
+      'u.min': 'daq', 'u.days': 'kun',
+      'facts.f1': "o'lchov oralig'i", 'facts.f2': "shaxsiy normani o'rganadi", 'facts.f3': 'shifokor nazorati',
+      'notif.title': 'Onam · hammasi joyida', 'notif.body': 'Puls 72, uyqu 7 soat 20 daqiqa',
+      'chip.pulse': 'Puls', 'chip.ok': 'Hammasi joyida',
+      'how.kicker': 'Qanday ishlaydi', 'how.title': 'Ota-onangiz faqat soat taqadi.', 'how.p': 'Qolganini tizim, hamshira va shifokor bajaradi.',
+      'how.s1': "Soat o'lchaydi", 'how.s1p': 'Puls, SpO₂, uyqu. Tugma bosish shart emas.',
+      'how.dash': 'Hamshira ekrani', 'how.task': "Vazifa: To'rayev R. bilan bog'lanish",
+      'how.s2': 'Shifokor kuzatadi', 'how.s2p': "Normadan og'ish bo'lsa, mas'ul hamshiraga vazifa tushadi.",
+      'how.s3': "Siz ko'rasiz", 'how.s3p': "Ilovada va Telegram'da, qayerda bo'lmang.",
+      'phone.mom': 'Onam', 'phone.city': 'Xorazm',
+      'sig.kicker': 'Signallar', 'sig.title': 'Holatga qarab, kim nima qiladi.',
+      'sig.green': 'Yashil', 'sig.amber': 'Sariq', 'sig.red': 'Qizil',
+      'chain': {
+        green: [['5 daq', "Ko'rsatkichlar normada", 'Oila ilovasida yashil holat', 'Oila'], ['Kun', 'Uyqu va faollik yozildi', 'Tarix va trendlar', 'Shifokor']],
+        amber: [['0', "Normadan og'ish", "Puls 104, uch o'lchov ketma-ket", 'Tizim'], ['+1 daq', 'Hamshiraga vazifa', "Mas'ul hamshira biriktiriladi", 'Hamshira'], ['+1 daq', 'Oilaga xabar', 'Ilova va Telegram', 'Oila']],
+        red: [['0', 'SOS yoki qizil signal', 'Soatdan yoki ilovadan', 'Bemor'], ['+30 s', 'Navbatchi shifokor', 'Darhol vazifa oladi', 'Shifokor'], ['+30 s', 'Butun oilaga xabar', 'Ilova va Telegram', 'Oila'], ['…', 'Javob kuzatiladi', 'Tasdiqlanmaguncha qayta yuboriladi', 'Tizim']]
+      },
+      'feat.kicker': 'Imkoniyatlar', 'feat.title': 'Oila uchun xotirjamlik.', 'feat.p': 'Klinika uchun tartib.',
+      'feat.photo': 'Butun oila bir ekranda', 'feat.photop': '3 tagacha qarindosh kuzatadi',
+      'f1.t': 'Shaxsiy norma', 'f1.p': "Har kimning normasi o'zi bilan.",
+      'f2.t': 'Shifokor nazorati', 'f2.p': "Mas'ul hamshira biriktiriladi.",
+      'f3.t': 'Telegram xabar', 'f3.p': "Ilova o'rnatmasdan ham.",
+      'f4.t': '90 kunlik tarix', 'f4.p': 'Trendlar shifokor bilan birga.',
+      'f5.t': 'Rozilik bilan', 'f5.p': "Bemor kim ko'rishini o'zi tanlaydi.",
+      'f6.t': "Telefon ham bo'ladi", 'f6.p': "iPhone va Android sog'liq ma'lumotlari.",
+      'price.kicker': 'Tariflar', 'price.title': 'Oddiy narxlar.', 'price.p': "Oylik to'lov. Istalgan vaqt to'xtatasiz.",
+      'p.sum': "so'm", 'p.month': "so'm / oy", 'p.start': 'Boshlash', 'p.choose': 'Tanlash', 'p.talk': "Bog'lanish", 'p.popular': "Ko'p tanlanadi",
+      'p1.name': "Boshlang'ich", 'p1.f1': 'SOS signal', 'p1.f2': 'Qizil ogohlantirish', 'p1.f3': 'Oxirgi 24 soat',
+      'p2.name': 'Xotirjam farzand', 'p2.f1': '24/7 kuzatuv', 'p2.f2': 'Shaxsiy norma', 'p2.f3': '90 kunlik tarix', 'p2.f4': '3 qarindosh',
+      'p3.name': 'Shifokor bilan', 'p3.f1': 'Hammasi + shifokor', 'p3.f2': 'Haftalik xulosa', 'p3.f3': "Og'ishda qo'ng'iroq",
+      'p4.name': 'Klinika va poliklinikalar uchun', 'p4.p': 'Hamshira ish stoli, vazifalar va audit jurnali. Shartnoma asosida.',
+      'final.title': "Bugun taqing, ertaga xotirjam bo'ling.", 'final.p': "Botga yozing. Soat va ulanishni o'zimiz sozlaymiz.",
+      'foot.d': "Tizim o'lchaydi, tashxisni shifokor qo'yadi."
+    },
+    ru: {
+      'nav.how': 'Как работает', 'nav.signal': 'Сигналы', 'nav.features': 'Возможности', 'nav.pricing': 'Тарифы',
+      'nav.login': 'Войти', 'nav.doctor': 'Кабинет врача', 'nav.doctor_s': 'Для медсестёр и врачей', 'nav.family': 'Портал семьи', 'nav.family_s': 'Для детей и родственников',
+      'hero.eyebrow': 'Удалённый мониторинг · Узбекистан',
+      'hero.title': 'Вы далеко.<br><em>Они не одни.</em>',
+      'hero.lead': 'Часы измеряют. Врач наблюдает. Вы спокойны.',
+      'cta.telegram': 'Начать в Telegram', 'cta.how': 'Как работает',
+      'u.min': 'мин', 'u.days': 'дней',
+      'facts.f1': 'интервал измерений', 'facts.f2': 'изучает личную норму', 'facts.f3': 'контроль врача',
+      'notif.title': 'Мама · всё хорошо', 'notif.body': 'Пульс 72, сон 7 ч 20 мин',
+      'chip.pulse': 'Пульс', 'chip.ok': 'Всё хорошо',
+      'how.kicker': 'Как работает', 'how.title': 'Родителям нужно только надеть часы.', 'how.p': 'Остальное делают система, медсестра и врач.',
+      'how.s1': 'Часы измеряют', 'how.s1p': 'Пульс, SpO₂, сон. Ничего нажимать не нужно.',
+      'how.dash': 'Экран медсестры', 'how.task': 'Задача: связаться с Тураевым Р.',
+      'how.s2': 'Врач наблюдает', 'how.s2p': 'При отклонении от нормы ответственная медсестра получает задачу.',
+      'how.s3': 'Вы видите', 'how.s3p': 'В приложении и в Telegram, где бы вы ни были.',
+      'phone.mom': 'Мама', 'phone.city': 'Хорезм',
+      'sig.kicker': 'Сигналы', 'sig.title': 'Кто и что делает в каждом состоянии.',
+      'sig.green': 'Зелёный', 'sig.amber': 'Жёлтый', 'sig.red': 'Красный',
+      'chain': {
+        green: [['5 мин', 'Показатели в норме', 'Зелёный статус у семьи', 'Семья'], ['День', 'Сон и активность записаны', 'История и тренды', 'Врач']],
+        amber: [['0', 'Отклонение от нормы', 'Пульс 104, три измерения подряд', 'Система'], ['+1 мин', 'Задача медсестре', 'Назначается ответственная медсестра', 'Медсестра'], ['+1 мин', 'Сообщение семье', 'Приложение и Telegram', 'Семья']],
+        red: [['0', 'SOS или красный сигнал', 'С часов или из приложения', 'Пациент'], ['+30 с', 'Дежурный врач', 'Сразу получает задачу', 'Врач'], ['+30 с', 'Сообщение всей семье', 'Приложение и Telegram', 'Семья'], ['…', 'Ответ отслеживается', 'Повтор до подтверждения', 'Система']]
+      },
+      'feat.kicker': 'Возможности', 'feat.title': 'Спокойствие для семьи.', 'feat.p': 'Порядок для клиники.',
+      'feat.photo': 'Вся семья на одном экране', 'feat.photop': 'До 3 родственников',
+      'f1.t': 'Личная норма', 'f1.p': 'У каждого своя норма.',
+      'f2.t': 'Контроль врача', 'f2.p': 'Назначается ответственная медсестра.',
+      'f3.t': 'Сообщения в Telegram', 'f3.p': 'Даже без установки приложения.',
+      'f4.t': 'История 90 дней', 'f4.p': 'Тренды вместе с врачом.',
+      'f5.t': 'С согласия', 'f5.p': 'Пациент сам выбирает, кто видит данные.',
+      'f6.t': 'Работает и с телефоном', 'f6.p': 'Данные здоровья iPhone и Android.',
+      'price.kicker': 'Тарифы', 'price.title': 'Простые цены.', 'price.p': 'Помесячная оплата. Отмена в любой момент.',
+      'p.sum': 'сум', 'p.month': 'сум / мес', 'p.start': 'Начать', 'p.choose': 'Выбрать', 'p.talk': 'Связаться', 'p.popular': 'Чаще выбирают',
+      'p1.name': 'Базовый', 'p1.f1': 'Сигнал SOS', 'p1.f2': 'Красные оповещения', 'p1.f3': 'Последние 24 часа',
+      'p2.name': 'Спокойный ребёнок', 'p2.f1': 'Наблюдение 24/7', 'p2.f2': 'Личная норма', 'p2.f3': 'История 90 дней', 'p2.f4': '3 родственника',
+      'p3.name': 'С врачом', 'p3.f1': 'Всё + врач', 'p3.f2': 'Еженедельный отчёт', 'p3.f3': 'Звонок при отклонении',
+      'p4.name': 'Для клиник и поликлиник', 'p4.p': 'Рабочее место медсестры, задачи и журнал аудита. По договору.',
+      'final.title': 'Наденьте сегодня, будьте спокойны завтра.', 'final.p': 'Напишите боту. Часы и подключение настроим сами.',
+      'foot.d': 'Система измеряет, диагноз ставит врач.'
+    },
+    en: {
+      'nav.how': 'How it works', 'nav.signal': 'Signals', 'nav.features': 'Features', 'nav.pricing': 'Pricing',
+      'nav.login': 'Sign in', 'nav.doctor': 'Doctor workspace', 'nav.doctor_s': 'For nurses and doctors', 'nav.family': 'Family portal', 'nav.family_s': 'For children and relatives',
+      'hero.eyebrow': 'Remote monitoring · Uzbekistan',
+      'hero.title': "You're far away.<br><em>They're not alone.</em>",
+      'hero.lead': 'The watch measures. A doctor watches. You relax.',
+      'cta.telegram': 'Start on Telegram', 'cta.how': 'How it works',
+      'u.min': 'min', 'u.days': 'days',
+      'facts.f1': 'between readings', 'facts.f2': 'to learn the personal baseline', 'facts.f3': 'doctor oversight',
+      'notif.title': 'Mom · all good', 'notif.body': 'Pulse 72, slept 7 h 20 min',
+      'chip.pulse': 'Pulse', 'chip.ok': 'All good',
+      'how.kicker': 'How it works', 'how.title': 'Your parents only wear the watch.', 'how.p': 'The system, a nurse and a doctor do the rest.',
+      'how.s1': 'The watch measures', 'how.s1p': 'Pulse, SpO₂, sleep. No buttons to press.',
+      'how.dash': 'Nurse screen', 'how.task': 'Task: contact R. Turayev',
+      'how.s2': 'A doctor watches', 'how.s2p': 'A deviation from the baseline creates a task for the responsible nurse.',
+      'how.s3': 'You see it', 'how.s3p': 'In the app and on Telegram, wherever you are.',
+      'phone.mom': 'Mom', 'phone.city': 'Khorezm',
+      'sig.kicker': 'Signals', 'sig.title': 'Who does what in each state.',
+      'sig.green': 'Green', 'sig.amber': 'Amber', 'sig.red': 'Red',
+      'chain': {
+        green: [['5 min', 'Vitals in range', 'Green status for the family', 'Family'], ['Day', 'Sleep and activity logged', 'History and trends', 'Doctor']],
+        amber: [['0', 'Off baseline', 'Pulse 104, three readings in a row', 'System'], ['+1 min', 'Nurse task', 'A responsible nurse is assigned', 'Nurse'], ['+1 min', 'Family notified', 'App and Telegram', 'Family']],
+        red: [['0', 'SOS or red signal', 'From the watch or the app', 'Patient'], ['+30 s', 'On-call doctor', 'Gets a task right away', 'Doctor'], ['+30 s', 'Whole family notified', 'App and Telegram', 'Family'], ['…', 'Response tracked', 'Retried until acknowledged', 'System']]
+      },
+      'feat.kicker': 'Features', 'feat.title': 'Peace of mind for the family.', 'feat.p': 'Order for the clinic.',
+      'feat.photo': 'The whole family on one screen', 'feat.photop': 'Up to 3 relatives',
+      'f1.t': 'Personal baseline', 'f1.p': 'Everyone has their own normal.',
+      'f2.t': 'Doctor oversight', 'f2.p': 'A responsible nurse is assigned.',
+      'f3.t': 'Telegram alerts', 'f3.p': 'No app install needed.',
+      'f4.t': '90-day history', 'f4.p': 'Trends reviewed with the doctor.',
+      'f5.t': 'Consent first', 'f5.p': 'The patient chooses who sees the data.',
+      'f6.t': 'Works with phones too', 'f6.p': 'iPhone and Android health data.',
+      'price.kicker': 'Pricing', 'price.title': 'Simple prices.', 'price.p': 'Monthly billing. Stop any time.',
+      'p.sum': 'UZS', 'p.month': 'UZS / mo', 'p.start': 'Start', 'p.choose': 'Choose', 'p.talk': 'Contact us', 'p.popular': 'Most chosen',
+      'p1.name': 'Starter', 'p1.f1': 'SOS signal', 'p1.f2': 'Red alerts', 'p1.f3': 'Last 24 hours',
+      'p2.name': 'Peace of mind', 'p2.f1': '24/7 monitoring', 'p2.f2': 'Personal baseline', 'p2.f3': '90-day history', 'p2.f4': '3 relatives',
+      'p3.name': 'With a doctor', 'p3.f1': 'Everything + doctor', 'p3.f2': 'Weekly summary', 'p3.f3': 'Call on deviation',
+      'p4.name': 'For clinics and polyclinics', 'p4.p': 'Nurse workspace, tasks and audit log. By contract.',
+      'final.title': 'Put it on today, rest easy tomorrow.', 'final.p': "Message the bot. We'll set up the watch and pairing.",
+      'foot.d': 'The system measures; a doctor diagnoses.'
+    }
+  };
+
+  var lang = 'uz';
+  try { lang = localStorage.getItem('wmax_lang') || lang; } catch (e) {}
+  if (!I18N[lang]) lang = 'uz';
+  var sig = 'green';
+  function t(k) { return I18N[lang][k]; }
+
+  function renderChain() {
+    document.getElementById('chain').innerHTML = t('chain')[sig].map(function (r) {
+      return '<li><span class="t">' + r[0] + '</span><div><b>' + r[1] + '</b><small>' + r[2] + '</small></div><span class="who">' + r[3] + '</span></li>';
+    }).join('');
+  }
+
+  function applyLang(l) {
+    lang = l;
+    try { localStorage.setItem('wmax_lang', l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var v = t(el.getAttribute('data-i18n'));
+      if (typeof v === 'string') el.textContent = v;
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+      var v = t(el.getAttribute('data-i18n-html'));
+      if (typeof v === 'string') el.innerHTML = v;
+    });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === l); });
+    renderChain();
+  }
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () { applyLang(b.dataset.lang); });
+  });
+
+  var nav = document.getElementById('nav');
+  addEventListener('scroll', function () { nav.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
+
+  var portalBtn = document.getElementById('portalBtn');
+  var menu = document.getElementById('portalMenu');
+  portalBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    portalBtn.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  document.addEventListener('click', function () { menu.hidden = true; portalBtn.setAttribute('aria-expanded', 'false'); });
+
+  // local dev: portals run on Vite ports
+  document.querySelectorAll('[data-portal]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var h = location.hostname, p = location.port;
+      if ((h === 'localhost' || h === '127.0.0.1') && p && p !== '80' && p !== '443') {
+        e.preventDefault();
+        location.href = a.dataset.portal === 'doctor' ? 'http://localhost:5173' : 'http://localhost:5174';
+      }
+    });
+  });
+
+  // signal demo
+  var auto = true, order = ['green', 'amber', 'red'];
+  function setSig(s) {
+    sig = s;
+    document.getElementById('sigStage').dataset.s = s;
+    document.querySelectorAll('.tab').forEach(function (b) {
+      var on = b.dataset.s === s;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('#sigStage img').forEach(function (im) { im.classList.toggle('on', im.dataset.s === s); });
+    renderChain();
+  }
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () { auto = false; setSig(b.dataset.s); });
+  });
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) setInterval(function () {
+    if (!auto || document.hidden) return;
+    var r = document.getElementById('signal').getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    setSig(order[(order.indexOf(sig) + 1) % 3]);
+  }, 4500);
+
+  // ECG strip
+  var cv = document.getElementById('ecg'), ctx = cv.getContext('2d');
+  var hrEl = document.getElementById('hr');
+  function beat(x) {
+    if (x < .1) return Math.sin(x / .1 * Math.PI) * .12;
+    if (x < .16) return 0;
+    if (x < .19) return -(x - .16) / .03 * .18;
+    if (x < .23) return -.18 + (x - .19) / .04 * 1.18;
+    if (x < .27) return 1 - (x - .23) / .04 * 1.35;
+    if (x < .30) return -.35 + (x - .27) / .03 * .35;
+    if (x < .42) return 0;
+    if (x < .58) return Math.sin((x - .42) / .16 * Math.PI) * .22;
+    return 0;
+  }
+  var head = 0, W = 0, H = 0, ys = [], period = 120, tick = 0;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function sample(i) { return H * .6 - beat((i % period) / period) * H * .45; }
+  function size() {
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ys = [];
+    for (var i = 0; i < Math.ceil(W); i++) ys.push(sample(i));
+    head = 0; tick = 0;
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 24) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (var gy = 0; gy < H; gy += 24) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+    ctx.lineWidth = 2.2; ctx.strokeStyle = '#4ade80'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    var started = false;
+    for (var x = 0; x < ys.length; x++) {
+      if (x >= head && x < head + 16) { started = false; continue; }
+      if (!started) { ctx.moveTo(x, ys[x]); started = true; } else ctx.lineTo(x, ys[x]);
+    }
+    ctx.stroke();
+    if (head > 0) { ctx.fillStyle = '#bbf7d0'; ctx.beginPath(); ctx.arc(head - 1, ys[head - 1], 3, 0, 7); ctx.fill(); }
+  }
+  size();
+  addEventListener('resize', function () { size(); draw(); });
+  draw();
+  if (!reduce) {
+    (function loop() {
+      for (var k = 0; k < 2; k++) { ys[head] = sample(tick); head = (head + 1) % ys.length; tick++; }
+      draw();
+      requestAnimationFrame(loop);
+    })();
+    setInterval(function () { hrEl.textContent = 70 + Math.round(Math.random() * 4); }, 2200);
+  }
+
+  applyLang(lang);
+})();
+</script>
+</body>
+</html>

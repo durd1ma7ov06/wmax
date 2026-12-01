@@ -1,0 +1,13 @@
+# A1 backend-core
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-dateutil==2.9.0.post0
+prometheus-client==0.21.1
+alembic==1.14.0
+pyjwt==2.10.1
+bcrypt==4.2.1
+redis==5.2.1
